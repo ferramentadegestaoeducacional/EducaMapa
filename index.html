@@ -1197,22 +1197,22 @@ const api=async o=>{const r=await fetch(window.API_URL,{method:"POST",body:JSON.
 const dados=()=>Object.keys(localStorage).filter(k=>/^(em|rel):/.test(k));
 const mb=document.getElementById("mb");mb.onclick=()=>document.body.classList.toggle("mo");
 document.addEventListener("click",e=>{if(e.target.closest("#nav button"))document.body.classList.remove("mo")},true);
-const box=document.createElement("div");box.id="cl";box.innerHTML='<button id="cs">Salvar na planilha</button><button id="cb">Baixar da planilha</button><button id="cx">Sair</button>';
+const box=document.createElement("div");box.id="cl";box.innerHTML='<button id="cs">Salvar na planilha</button><button id="cb">Baixar da planilha</button><button id="cx">Sair da planilha</button>';
 (document.querySelector("aside")||document.body).appendChild(box);
 function login(msg){
  if(document.getElementById("lg"))return;
  const d=document.createElement("div");d.id="lg";
- d.innerHTML='<div><img src="icon-192.png" alt=""><h2>EducaMapa</h2><b>Login Master</b><input id="lu" placeholder="Usuário" autocomplete="username"><input id="ls" type="password" placeholder="Senha" autocomplete="current-password"><button id="le">Entrar</button><p></p></div>';
+ d.innerHTML='<div><img src="icon-192.png" alt=""><h2>EducaMapa</h2><b>Senha da planilha</b><input id="lu" placeholder="Usuário" autocomplete="username"><input id="ls" type="password" placeholder="Senha" autocomplete="current-password"><button id="le">Entrar</button><button id="lc">Cancelar</button><p></p></div>';
  document.body.appendChild(d);
  const p=d.querySelector("p"),b=d.querySelector("#le");p.textContent=msg||"";
  const go=async()=>{
   if(!window.API_URL){p.textContent="Falta colar o endereço do Apps Script no arquivo config.js.";return}
   b.disabled=true;p.textContent="Entrando…";
   try{const r=await api({acao:"login",usuario:d.querySelector("#lu").value.trim(),senha:d.querySelector("#ls").value});
-   if(r.token){set("s",{t:r.token,ate:Date.now()+12*3600e3});d.remove()}else p.textContent=r.erro}
+   if(r.token){set("s",{t:r.token,ate:Date.now()+12*3600e3});d.remove();alert("Senha aceita. Toque novamente em Salvar ou Baixar.")}else p.textContent=r.erro}
   catch(x){p.textContent="Sem conexão com o Apps Script."}
   b.disabled=false};
- b.onclick=go;d.onkeydown=e=>{if(e.key=="Enter")go()};
+ b.onclick=go;d.querySelector("#lc").onclick=()=>d.remove();d.onkeydown=e=>{if(e.key=="Enter")go()};
 }
 const sair=msg=>{localStorage.removeItem("auth:s");login(msg)};
 async function chama(o){
@@ -1234,10 +1234,20 @@ document.getElementById("cb").onclick=async()=>{
  try{for(const k in o)localStorage.setItem(k,o[k])}catch(x){alert("O armazenamento do navegador encheu.");return}
  set("v",r.versao);location.reload();
 };
-document.getElementById("cx").onclick=async()=>{const s=get("s");sair();if(s)try{await api({acao:"sair",token:s.t})}catch(x){}};
-const s=get("s");if(!s||s.ate<Date.now())login();
+document.getElementById("cx").onclick=async()=>{const s=get("s");localStorage.removeItem("auth:s");alert("Senha esquecida neste aparelho.");if(s)try{await api({acao:"sair",token:s.t})}catch(x){}};
 if("serviceWorker"in navigator&&location.protocol=="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));
 })();
 </script>
+<style>
+.bi-f{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.bi-f fieldset{padding:0 12px 10px;border-top:3px solid var(--brand)}
+.bi-f legend{float:left;width:100%;box-sizing:border-box;display:flex;align-items:center;min-height:46px;padding:6px 0;margin:0 0 6px;border-bottom:1px solid var(--line);line-height:1.3}
+.bi-f legend+label{clear:both}
+.bi-g{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bi-g .bi-c{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#bi-print{display:inline-block;margin-left:8px;padding:6px 14px;border:1px solid var(--brand);border-radius:7px;background:var(--card);color:var(--brand);font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:1100px){.bi-f{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.bi-f{grid-template-columns:minmax(0,1fr)}.bi-g{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-g .bi-c:first-child{grid-column:1/-1}.bi-r,.bi-ld .bi-r{grid-template-columns:minmax(0,1fr) auto}.bi-r i{grid-column:1/-1;grid-row:2}#bi-print{display:block;margin:10px 0 0}}
+</style>
 </body>
 </html>
