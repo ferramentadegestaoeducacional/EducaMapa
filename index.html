@@ -1197,7 +1197,7 @@ const api=async o=>{const r=await fetch(window.API_URL,{method:"POST",body:JSON.
 const dados=()=>Object.keys(localStorage).filter(k=>/^(em|rel):/.test(k));
 const mb=document.getElementById("mb");mb.onclick=()=>document.body.classList.toggle("mo");
 document.addEventListener("click",e=>{if(e.target.closest("#nav button"))document.body.classList.remove("mo")},true);
-const box=document.createElement("div");box.id="cl";box.innerHTML='<button id="cs">Salvar na planilha</button><button id="cb">Baixar da planilha</button><button id="cx">Sair da planilha</button>';
+const box=document.createElement("div");box.id="cl";box.innerHTML='<button id="cs">Salvar na planilha</button><button id="cb">Baixar da planilha</button><button id="cx" style="background:#b3261e;border-color:#b3261e;font-weight:700">Sair</button>';
 (document.querySelector("aside")||document.body).appendChild(box);
 function login(msg){
  if(document.getElementById("lg"))return;
@@ -1234,7 +1234,8 @@ document.getElementById("cb").onclick=async()=>{
  try{for(const k in o)localStorage.setItem(k,o[k])}catch(x){alert("O armazenamento do navegador encheu.");return}
  set("v",r.versao);location.reload();
 };
-document.getElementById("cx").onclick=async()=>{const s=get("s");localStorage.removeItem("auth:s");alert("Senha esquecida neste aparelho.");if(s)try{await api({acao:"sair",token:s.t})}catch(x){}};
+document.getElementById("cx").onclick=async()=>{const s=get("s");if(!confirm("Deseja sair do sistema?"))return;localStorage.removeItem("auth:s");if(typeof flush=="function")flush();
+const d=document.createElement("div");d.id="lg";d.innerHTML='<div><img src="icon-192.png" alt=""><h2>EducaMapa</h2><b>Você saiu do sistema</b><button id="lv">Abrir novamente</button></div>';document.body.appendChild(d);d.querySelector("#lv").onclick=()=>location.reload();if(s)try{await api({acao:"sair",token:s.t})}catch(x){}};
 if("serviceWorker"in navigator&&location.protocol=="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));
 })();
 </script>
