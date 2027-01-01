@@ -1051,7 +1051,7 @@ ${reg}<h2>${n0}. Evolução dos indicadores</h2>${svgEvo(evo)}</div>`;
 <h2>${n0+2}. Relação de escolas e matrículas</h2><table class="lt"><thead><tr><th>Nº</th><th>Código INEP</th><th style="text-align:left">Escola</th>${comb?"<th>Rede</th>":""}<th>Localização</th><th>Regulamentação</th><th>Fechamento</th><th>Mat.<br>curricular</th><th>Mat. AEE</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="${comb?6:5}" style="text-align:left">Total (${L.length} escolas)</td><td></td><td>${fm(tc)}</td><td>${fm(ta)}</td></tr></tbody></table></div>`;
  return`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Censo Escolar 2026 - ${X(mun)} - ${comb?"Municipal e Particular":"Municipal"}</title><style>${css}</style></head><body>${p1}${p2}</body></html>`}
 window.relHtml=relHtml;
-function abrirPdf(dep){const h=relHtml(dep),w=window.open("","_blank");if(!w){alert("O navegador bloqueou a janela. Permita pop-ups para este arquivo e tente de novo.");return}w.document.open();w.document.write(h);w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch(e){}},500)}
+function abrirPdf(dep){const h=window.brzPdf?brzPdf(relHtml(dep)):relHtml(dep),w=window.open("","_blank");if(!w){alert("O navegador bloqueou a janela. Permita pop-ups para este arquivo e tente de novo.");return}w.document.open();w.document.write(h);w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch(e){}},500)}
 const askPrev=k=>{const d=DF(),kk=PK(k,d),R=ld("em:prev")[0]||{},v=prompt("Informe o valor do censo anterior"+(d=="Todas"?"":" ("+d+")")+" (deixe em branco para limpar):",R[kk]===undefined?"":R[kk]);if(v===null)return;const o={...R};if(v.trim()==="")delete o[kk];else if(/^\d+$/.test(v.trim().replace(/\./g,"")))o[kk]=+v.trim().replace(/\./g,"");else{alert("Digite apenas números.");return}sv("em:prev",[o]);home()};
 const _home3=home;window.home=home=function(){_home3();const dep=DF(),L=escolasRel(dep),RT=regTot(L),f=m.querySelector(".pn-f"),r2=m.querySelector(".pn-r2");if(!f||!r2)return;
  f.insertAdjacentHTML("beforeend",`<span class="pn-pdf" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s" id="pdfm">📄 PDF – Rede municipal</button><button class="btn s" id="pdfmp">📄 PDF – Municipal e privada</button></span>`);
@@ -1119,7 +1119,7 @@ ${raw?"":`<p class="bi-c">A planilha não traz registros para esta combinação 
 <div class="bi-c"><h2>Matrículas por etapa</h2>${e.map((x,i)=>row(E[i],i<5?[x[1],x[2]]:[x[0]],x[0],mx)).join("")}<small>Verde: tempo parcial (na EJA, total). Amarelo: tempo integral.</small></div><br>
 <div class="bi-c"><h2>Rural x Urbana</h2>${por(2,["Rural","Urbana"])}<small>Considera os demais filtros marcados.</small></div><br>
 <div class="bi-c bi-ld"><h2>Localização diferenciada</h2>${por(3,F[3][1].slice(1))}<small>Considera os demais filtros marcados.</small></div><br>
-${quadro()}<div class="bi-c bi-t"><h2>Detalhamento completo</h2><table><tr><th>Etapa / modalidade</th><th>Coluna</th><th>Matrículas</th></tr>${B.cols.map((c,i)=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${N(v[i])}</td></tr>`).filter((_,i)=>!S[8].length||(i<15&&i%3==2)).join("")}<tr class="bi-tot"><td colspan="2">Total de matrículas em tempo integral</td><td>${N(integ)}</td></tr></table></div>
+${quadro()}<div class="bi-c bi-t"><h2>Detalhamento completo</h2><table><tr><th>Etapa / modalidade</th><th>Coluna</th><th>Matrículas</th></tr>${B.cols.map((c,i)=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${N(v[i])}</td></tr>`).filter((_,i)=>!S[8].length||(i<15&&i%3==2)).join("")}</table></div>
 <p class="d">O total das etapas soma Infantil, Fundamental, Médio e EJA. Educação Profissional e AEE aparecem só no detalhamento.</p>`;
 m.querySelectorAll(".bi-f input").forEach(x=>x.onchange=()=>{const i=x.dataset.i,v=x.value;S[i]=v=="Total"?[]:x.checked?[...S[i],v]:S[i].filter(a=>a!=v);const y=scrollY;view();scrollTo(0,y);m.querySelector(`.bi-f input[data-i="${i}"][value="${v}"]`).focus({preventScroll:true})});
 document.getElementById("bi-print").onclick=()=>print();
@@ -1191,6 +1191,73 @@ main{padding:60px 12px 30px!important;min-width:0}main table{display:block;max-w
 @media print{#lg,#mb,#cl{display:none!important}}
 </style>
 <button id="mb" type="button" aria-label="Menu">&#9776;</button>
+<script>
+(()=>{
+const KEY="em:brasao",DEF={mun:"",est:"",l:["ESTADO DO PARÁ","PREFEITURA MUNICIPAL DE MOJUÍ DOS CAMPOS","SECRETARIA MUNICIPAL DE EDUCAÇÃO"]};
+const cfg=()=>{try{return{...DEF,...JSON.parse(localStorage.getItem(KEY))}}catch(e){return{...DEF}}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cab=()=>{const c=cfg();if(!c.mun&&!c.est)return"";const im=(u,a)=>`<span style="flex:0 0 72px;height:72px;display:flex;align-items:center;justify-content:center">${u?`<img src="${u}" alt="${a}" style="max-width:72px;max-height:72px">`:""}</span>`;
+return`<div class="brz" style="display:flex;align-items:center;gap:12px;padding:0 0 8px;margin:0 0 12px;border-bottom:2px solid #333;font-size:11pt;line-height:1.35;text-align:center">${im(c.mun,"Brasão do município")}<div style="flex:1;font-weight:700">${c.l.filter(Boolean).map(esc).join("<br>")}</div>${im(c.est,"Brasão do estado")}</div>`};
+window.brzCab=cab;
+window.brzPdf=h=>{const d=new DOMParser().parseFromString(h,"text/html"),c=cab();if(c)[...d.body.children].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.tagName)).forEach(e=>e.insertAdjacentHTML("afterbegin",c));return"<!DOCTYPE html>"+d.documentElement.outerHTML};
+const put=e=>{const c=cab();if(c&&!e.querySelector(":scope>.brz"))e.insertAdjacentHTML("afterbegin",c)};
+new MutationObserver(()=>{if(cur=="bi")put(m);document.querySelectorAll("#prn .pq").forEach(put)}).observe(document.body,{childList:true,subtree:true});
+if(window.CALC_HTML){const js='<scr'+'ipt>addEventListener("beforeprint",()=>{try{const a=document.getElementById("printArea"),o=a.querySelector(".brz");if(o)o.remove();a.insertAdjacentHTML("afterbegin",parent.brzCab())}catch(e){}})</scr'+'ipt>',i=CALC_HTML.lastIndexOf("</body>");window.CALC_HTML=CALC_HTML.slice(0,i)+js+CALC_HTML.slice(i)}
+const save=c=>{try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){alert("O armazenamento do navegador está cheio.")}};
+const png=(file,done)=>{const u=URL.createObjectURL(file),i=new Image;i.onload=()=>{const w=i.naturalWidth||300,h=i.naturalHeight||300,k=Math.min(1,300/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);done(c.toDataURL("image/png"))};i.onerror=()=>alert("Não foi possível ler a imagem.");i.src=u};
+function view(){
+const c=cfg(),box=(k,n)=>`<div class="bi-c"><h2>${n}</h2>${c[k]?`<img src="${c[k]}" alt="${n}" style="max-width:130px;max-height:130px;display:block;margin:8px 0"><button type="button" data-del="${k}">Remover</button>`:""}<p><input type="file" accept="image/png,image/jpeg,image/svg+xml" data-k="${k}" aria-label="${n}" style="max-width:100%"></p></div>`;
+m.innerHTML=`<h1>Brasão e cabeçalho dos relatórios</h1><p class="d">Use o arquivo oficial, de preferência PNG com fundo transparente.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">${box("mun","Brasão do município")}${box("est","Brasão do estado")}</div>
+<div class="bi-c" style="margin:12px 0"><h2>Linhas do cabeçalho</h2>${c.l.map((t,i)=>`<input data-l="${i}" value="${esc(t)}" aria-label="Linha ${i+1}" style="width:100%;box-sizing:border-box;margin:4px 0;padding:8px">`).join("")}</div>
+<div class="bi-c" style="background:#fff;color:#111"><h2>Pré-visualização</h2>${cab()||"Envie pelo menos um brasão."}</div>`;
+m.querySelectorAll("[data-k]").forEach(x=>x.onchange=()=>x.files[0]&&png(x.files[0],u=>{save({...cfg(),[x.dataset.k]:u});view()}));
+m.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{save({...cfg(),[x.dataset.del]:""});view()});
+m.querySelectorAll("[data-l]").forEach(x=>x.onchange=()=>{const n=cfg();n.l=[...m.querySelectorAll("[data-l]")].map(a=>a.value);save(n);view()});
+}
+const n0=nav,g0=go;
+nav=function(){n0();$("#nav").insertAdjacentHTML("beforeend",`<button class="${cur=="brz"?"on":""}" data-g="brz">Brasão dos relatórios</button>`)};
+go=function(id){if(id=="brz"){cur=id;if(window.calcHide)window.calcHide();nav();view();scrollTo(0,0)}else g0(id)};
+nav();
+})();
+</script>
+<style>
+.rx-top{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}.rx-top>*{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.rx-up{flex:1 1 300px;border:2px dashed var(--brand)!important;cursor:pointer;text-align:left;font:inherit;color:inherit}.rx-up.over{background:#F2C81133}
+.rx h2{font-size:14px;margin:14px 0 8px}.rx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rx-c{display:flex;flex-direction:column;gap:5px;text-align:left;background:var(--card);color:inherit;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:12px;font:inherit;cursor:pointer}
+.rx-c.ok{border-left-color:#2E7D32}.rx-c.auto{border-left-color:#1565c0}.rx-c.on{outline:2px solid var(--brand)}.rx-c:hover{border-color:var(--brand)}.rx-c small{color:var(--mut)}.rx-c em{font-size:11px;font-style:normal;font-weight:700}
+#rx-q{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--card);color:inherit}
+#rb{margin-top:18px}
+@media print{.rx{display:none!important}}
+</style>
+<script>
+(()=>{
+const CAT=[["Censo e matrículas",["inep","sit","inf","eja"]],["Escolas",["infra","alt"]],["Alunos – conferência e transporte",["trans","a_rur","a_cpf"]],["Fechamento",["rec"]]];
+const D={inep:"Resultado oficial por etapa, localização e dependência.",sit:"Quais escolas estão em atividade e quantas matrículas têm.",inf:"Creche, pré-escola e ensino fundamental por escola.",eja:"Matrículas de jovens e adultos por escola.",infra:"Condições de funcionamento e recursos das escolas.",alt:"Mudanças administrativas a conferir.",trans:"Quem usa transporte escolar.",a_rur:"Urbanos em escola rural sem transporte informado.",a_cpf:"Cadastros com pendência de CPF ou cor/raça.",rec:"Situação de fechamento por gestor e responsável."};
+if(typeof relView!="function")return;
+const r0=relView;
+window.relView=function(k){
+ r0(k);
+ const bar=m.querySelector(".bar"),rf=document.getElementById("rf"),rb=document.getElementById("rb");if(!bar||!rf||!rb)return;
+ const btn=x=>bar.querySelector(`[data-k="${x}"]`),st=x=>x.startsWith("a_")?["auto","Gerado a partir do cadastro"]:localStorage.getItem("rel:"+x)||(window.REL||{})[x]?["ok","✔ Dados carregados"]:["","Aguardando planilha"];
+ const ext=CAT.flatMap(c=>c[1]).filter(x=>!x.startsWith("a_")),n=ext.filter(x=>st(x)[0]=="ok").length;
+ bar.style.display="none";
+ const ui=document.createElement("div");ui.className="rx";
+ ui.innerHTML=`<div class="rx-top"><button type="button" class="rx-up"><b>Carregar planilha(s)</b><br><small>Toque ou arraste arquivos .xlsx ou .xls. O tipo é reconhecido automaticamente.</small></button><div><small>Relatórios carregados</small><br><b style="font-size:26px">${n} de ${ext.length}</b></div></div>
+<input id="rx-q" type="search" placeholder="Buscar relatório…" aria-label="Buscar relatório">
+${CAT.map(([t,ks])=>`<section><h2>${t}</h2><div class="rx-g">${ks.filter(btn).map(x=>{const[c,l]=st(x);return`<button type="button" class="rx-c ${c}${btn(x).classList.contains("s")?"":" on"}" data-r="${x}"><b>${btn(x).textContent}</b><small>${D[x]}</small><em>${l}</em></button>`}).join("")}</div></section>`).join("")}
+<p class="d">Relatórios de alunos contêm dados pessoais: exporte e compartilhe somente com pessoas autorizadas.</p>`;
+ rb.before(ui);
+ ui.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{relView(c.dataset.r);document.getElementById("rb").scrollIntoView({behavior:"smooth"})});
+ const up=ui.querySelector(".rx-up");up.onclick=()=>rf.click();
+ up.ondragover=e=>{e.preventDefault();up.classList.add("over")};up.ondragleave=()=>up.classList.remove("over");
+ up.ondrop=e=>{e.preventDefault();up.classList.remove("over");rf.files=e.dataTransfer.files;rf.dispatchEvent(new Event("change"))};
+ const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ ui.querySelector("#rx-q").oninput=e=>{const q=norm(e.target.value);ui.querySelectorAll("section").forEach(s=>{let v=0;s.querySelectorAll("[data-r]").forEach(c=>{const ok=norm(c.textContent).includes(q);c.style.display=ok?"":"none";v+=ok});s.style.display=v?"":"none"})};
+};
+})();
+</script>
 <script src="config.js"></script>
 <script>
 (()=>{
